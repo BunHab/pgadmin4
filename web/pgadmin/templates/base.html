@@ -8,6 +8,32 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
+    <script type="application/javascript" nonce="{{ csp_nonce }}">
+        /* react-data-grid uses this TC39 proposal method, which older
+           browsers (e.g. Chrome 142) do not provide yet. */
+        (function() {
+            const defineGetOrInsertComputed = function(proto) {
+                if (typeof proto.getOrInsertComputed === 'function') {
+                    return;
+                }
+                Object.defineProperty(proto, 'getOrInsertComputed', {
+                    configurable: true,
+                    writable: true,
+                    value: function(key, callbackfn) {
+                        if (this.has(key)) {
+                            return this.get(key);
+                        }
+                        const value = callbackfn(key);
+                        this.set(key, value);
+                        return value;
+                    },
+                });
+            };
+            defineGetOrInsertComputed(Map.prototype);
+            defineGetOrInsertComputed(WeakMap.prototype);
+        })();
+    </script>
+
     <!-- To set pgAdmin4 shortcut icon in browser -->
     <link rel="shortcut icon" href="{{ url_for('redirects.favicon') }}"/>
     <style nonce="{{ csp_nonce }}">
