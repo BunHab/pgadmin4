@@ -134,6 +134,17 @@ def register_editor_preferences(self):
     )
 
     self.editor_preference.register(
+        'options', 'vim_mode',
+        gettext("Vim mode?"), 'boolean', False,
+        category_label=PREF_LABEL_OPTIONS,
+        help_str=gettext(
+            'When set to True, the editor uses Vim keybindings and modal '
+            'editing with Normal, Insert, Visual, and Command modes. The '
+            'active mode is shown at the bottom of the editor.'
+        )
+    )
+
+    self.editor_preference.register(
         'options', 'code_folding',
         gettext("Code folding?"), 'boolean', True,
         category_label=PREF_LABEL_OPTIONS,

@@ -63,9 +63,11 @@ import { autoCompleteCompartment, eolCompartment, indentNewLine, eol } from '../
 import { OS_EOL } from '../../../../../tools/sqleditor/static/js/components/QueryToolConstants';
 import { useTheme } from '@mui/material';
 import plpgsqlFoldService from '../extensions/plpgsqlFoldService';
+import { vim } from '@replit/codemirror-vim';
 
 const arrowRightHtml = ReactDOMServer.renderToString(<KeyboardArrowRightRoundedIcon style={{width: '16px', fill: 'currentcolor'}} />);
 const arrowDownHtml = ReactDOMServer.renderToString(<ExpandMoreRoundedIcon style={{width: '16px', fill: 'currentcolor'}} />);
+const vimExtension = Prec.highest(vim({ status: true }));
 
 /** Resolve drop insert position from mouse coords (fallback: document end). */
 function getDropPos(editor, event) {
@@ -152,14 +154,22 @@ function insertTabWithUnit({ state, dispatch }) {
   return true;
 }
 
+/* Tab should indent in insert mode, not in Vim's normal/visual modes. In those
+   modes the browser keeps the key so it can move focus out of the editor. */
+function isVimNormalOrVisual(view) {
+  const vimState = view.cm?.state?.vim;
+  return Boolean(vimState) && !vimState.insertMode;
+}
+
 /* Tab and Shift+Tab indent in an editable editor and are always consumed
    there. A read-only editor leaves them to the browser, so the keyboard can
    move the focus out of it. */
 export const tabKeyBinding = {
   key: 'Tab',
-  run: (view)=>!view.state.readOnly && insertTabWithUnit(view),
+  run: (view)=>!view.state.readOnly && !isVimNormalOrVisual(view) &&
+    insertTabWithUnit(view),
   shift: (view)=>{
-    if(view.state.readOnly) {
+    if(view.state.readOnly || isVimNormalOrVisual(view)) {
       return false;
     }
     indentLess(view);
@@ -234,12 +244,14 @@ export default function Editor({
   const editable = !disabled;
 
   const shortcuts = useRef(new Compartment());
+  const vimConfig = useRef(new Compartment());
   const configurables = useRef(new Compartment());
   const editableConfig = useRef(new Compartment());
 
   useEffect(() => {
     if (!checkIsMounted()) return;
     const osEOL = OS_EOL === 'crlf' ? '\r\n' : '\n';
+    const initialEditorPref = preferencesStore.getPreferencesForModule('editor');
     /* Query Tool opt-in: preference-aware OS file drop. Other editors keep
      * explorer drops only and leave OS files to CodeMirror's default handler. */
     const dropEventHandlers = sqlFileDrop
@@ -268,6 +280,9 @@ export default function Editor({
           ...finalExtns,
           eolCompartment.of([eol.of(osEOL)]),
           shortcuts.current.of([]),
+          vimConfig.current.of(
+            initialEditorPref.vim_mode ? vimExtension : []
+          ),
           configurables.current.of([]),
           editableConfig.current.of([
             EditorView.editable.of(!disabled),
@@ -344,22 +359,39 @@ export default function Editor({
 
   useEffect(() => {
     if (!checkIsMounted()) return;
-    const keys = keymap.of([
-      // Filtering out the default keymaps so that it uses the custom keymaps.
-      customKeyMap??[],
-      // In a dialog, Ctrl/Cmd+Enter saves and closes it (issue #7167), so
-      // claim the key there to stop defaultKeymap's Mod-Enter
-      // (insertBlankLine) adding a newline that then gets saved. The keydown
-      // still bubbles up to the dialog's handler. Elsewhere, such as the
-      // Query Tool, this returns false and Mod-Enter behaves as before.
-      {
-        key: 'Mod-Enter',
-        run: (view) => Boolean(view.dom.closest('[data-save-on-mod-enter]')),
-      },
-      ...completionKeymap.filter(k => k.key != 'Ctrl-Space'),
-      defaultKeymap.filter(k => k.key != 'Mod-/'), closeBracketsKeymap, historyKeymap,
-      foldKeymap
-    ].flat());
+    const customBindings = (customKeyMap ?? []).flat();
+    const customAnyHandlers = customBindings
+      .map((binding)=>binding.any)
+      .filter(Boolean);
+    // Vim runs at highest precedence and would otherwise consume keys such as
+    // Ctrl+F, Ctrl+R and Ctrl+Space before pgAdmin's custom keymaps see them.
+    const preVimShortcuts = customAnyHandlers.length ? [
+      Prec.highest(EditorView.domEventHandlers({
+        keydown: (event, view)=>{
+          if(!view.cm?.state?.vim) return false;
+          return customAnyHandlers.some((handler)=>handler(view, event));
+        },
+      })),
+    ] : [];
+    const keys = [
+      ...preVimShortcuts,
+      keymap.of([
+        // Filtering out the default keymaps so that it uses the custom keymaps.
+        customKeyMap??[],
+        // In a dialog, Ctrl/Cmd+Enter saves and closes it (issue #7167), so
+        // claim the key there to stop defaultKeymap's Mod-Enter
+        // (insertBlankLine) adding a newline that then gets saved. The keydown
+        // still bubbles up to the dialog's handler. Elsewhere, such as the
+        // Query Tool, this returns false and Mod-Enter behaves as before.
+        {
+          key: 'Mod-Enter',
+          run: (view) => Boolean(view.dom.closest('[data-save-on-mod-enter]')),
+        },
+        ...completionKeymap.filter(k => k.key != 'Ctrl-Space'),
+        defaultKeymap.filter(k => k.key != 'Mod-/'), closeBracketsKeymap, historyKeymap,
+        foldKeymap
+      ].flat()),
+    ];
     editor.current?.dispatch({
       effects: shortcuts.current.reconfigure(keys)
     });
@@ -498,7 +530,12 @@ export default function Editor({
     }
 
     editor.current.dispatch({
-      effects: configurables.current.reconfigure(newConfigExtn)
+      effects: [
+        configurables.current.reconfigure(newConfigExtn),
+        vimConfig.current.reconfigure(
+          editorPref.vim_mode ? vimExtension : []
+        ),
+      ]
     });
   }, [preferencesStore]);
 

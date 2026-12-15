@@ -413,6 +413,10 @@ Use the fields on the *Options* panel to manage editor preferences.
   changed to text/plain. Keyword highlighting and code folding will be disabled.
   This will improve editor performance with large files.
 
+* When the *Vim mode?* switch is set to *True*, the editor uses Vim
+  keybindings and modal editing with Normal, Insert, Visual, and Command modes.
+  The active mode is shown at the bottom of the editor.
+
 .. image:: images/preferences_editor_sql_formatting.png
     :alt: Preferences SQL Formatting section
     :align: center

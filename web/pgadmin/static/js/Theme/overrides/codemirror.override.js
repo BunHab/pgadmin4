@@ -110,6 +110,12 @@ export default function cmOverride(theme) {
 
       '& .cm-panels-bottom': {
         border: '0 !important',
+        backgroundColor: editor.guttersBg,
+        color: editor.fg,
+
+        '& .cm-vim-panel': {
+          ...theme.mixins.fontSourceCode,
+        },
 
         '& .cm-search': {
           display: 'none',

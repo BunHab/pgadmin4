@@ -4983,6 +4983,28 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@replit/codemirror-vim-core@npm:^0.1.0":
+  version: 0.1.0
+  resolution: "@replit/codemirror-vim-core@npm:0.1.0"
+  checksum: 10c0/29388ddbf0d60c0c32cdbf1939a5f3df276c71f0edea4df2468777c3cf57379f2ee256ab0cdef9de7eafc11f08d4a149a21df3cb4b04db91da82c83fcfb0c562
+  languageName: node
+  linkType: hard
+
+"@replit/codemirror-vim@npm:^6.4.0":
+  version: 6.4.0
+  resolution: "@replit/codemirror-vim@npm:6.4.0"
+  dependencies:
+    "@replit/codemirror-vim-core": "npm:^0.1.0"
+  peerDependencies:
+    "@codemirror/commands": 6.x.x
+    "@codemirror/language": 6.x.x
+    "@codemirror/search": 6.x.x
+    "@codemirror/state": 6.x.x
+    "@codemirror/view": 6.x.x
+  checksum: 10c0/9aa5501df2169618b6b34f4e0d313b043ec36438d2de71037903b59a06886c58f7072e79e8f69a0552042a9b35f5adf5dbb9d62d0693cd28771d20c777df52f2
+  languageName: node
+  linkType: hard
+
 "@simonwep/pickr@npm:~1.9.1":
   version: 1.9.1
   resolution: "@simonwep/pickr@npm:1.9.1"
@@ -13162,6 +13184,7 @@ __metadata:
     "@mui/x-date-pickers": "npm:^9.19.0"
     "@nozbe/microfuzz": "npm:^1.0.0"
     "@projectstorm/react-diagrams": "npm:^7.0.4"
+    "@replit/codemirror-vim": "npm:^6.4.0"
     "@simonwep/pickr": "npm:~1.9.1"
     "@svgr/webpack": "npm:^8.1.0"
     "@szhsin/react-menu": "npm:^4.5.2"
